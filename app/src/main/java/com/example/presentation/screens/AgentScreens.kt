@@ -429,6 +429,85 @@ fun BrowserScreen(viewModel: BrowserAgentViewModel) {
             }
         }
 
+        // Natural Language Autopilot Bar (Prominent prompt field at the top of the browser screen)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            tonalElevation = 1.dp,
+            color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val isRunning = engineState is AgentExecutionEngine.EngineStatus.Running
+                val objectiveInput by viewModel.objectiveInput.collectAsStateWithLifecycle()
+
+                OutlinedTextField(
+                    value = objectiveInput,
+                    onValueChange = { viewModel.updateObjective(it) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("browser_autopilot_input"),
+                    placeholder = { Text("What natural language task should the AI do?", fontSize = 13.sp) },
+                    textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Autopilot",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    )
+                )
+
+                if (isRunning) {
+                    Button(
+                        onClick = { viewModel.cancelActiveAutomation() },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("browser_autopilot_cancel_btn"),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Cancel running task", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Stop", fontSize = 13.sp)
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            if (objectiveInput.trim().isNotBlank()) {
+                                viewModel.startAutomationRun(objectiveInput)
+                            } else {
+                                Toast.makeText(context, "Please enter an objective first!", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("browser_autopilot_run_btn"),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Run task", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Run", fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+
         if (splitViewEnabled) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isWideScreen = maxWidth > 600.dp
