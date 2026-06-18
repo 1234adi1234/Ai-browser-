@@ -1,0 +1,6 @@
+{
+  "name": "AIBrowser Agent",
+  "description": "An autonomous AI browser automation assistant that executes multi-step workflows inside an embedded browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

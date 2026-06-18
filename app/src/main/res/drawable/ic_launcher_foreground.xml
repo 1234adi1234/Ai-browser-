@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Browser window outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M24,24 h60 c4,0 7,3 7,7 v46 c0,4 -3,7 -7,7 h-60 c-4,0 -7,-3 -7,-7 v-46 c0,-4 3,-7 7,-7 z" />
+
+    <!-- Browser URL header line -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:pathData="M17,38 h74" />
+
+    <!-- Browser controls (Window dots) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,31 A2,2 0 1,1 27,31 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,31 A2,2 0 1,1 34,31 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,31 A2,2 0 1,1 41,31 Z" />
+
+    <!-- AI Sparkle 1 (Large center-ish) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,44 C54,54 54,54 44,54 C54,54 54,54 54,64 C54,54 54,54 64,54 C54,54 54,54 54,44 Z" />
+
+    <!-- AI Sparkle 2 (Small top-right of center) -->
+    <path
+        android:fillColor="#F0ABFC"
+        android:pathData="M70,42 C70,47 70,47 65,47 C70,47 70,47 70,52 C70,47 70,47 75,47 C70,47 70,47 70,42 Z" />
+
+    <!-- AI Sparkle 3 (Small bottom-left) -->
+    <path
+        android:fillColor="#FB923C"
+        android:pathData="M38,58 C38,62 38,62 34,62 C38,62 38,62 38,66 C38,62 38,62 42,62 C38,62 38,62 38,58 Z" />
+</vector>
