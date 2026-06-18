@@ -53,6 +53,12 @@ enum class AppTab(val label: String, val icon: androidx.compose.ui.graphics.vect
     SETTINGS("Settings", Icons.Default.Settings)
 }
 
+enum class SplitLayoutMode {
+    NONE,
+    VERTICAL,
+    HORIZONTAL
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgentAppMainView(viewModel: BrowserAgentViewModel) {
@@ -320,7 +326,7 @@ fun BrowserScreen(viewModel: BrowserAgentViewModel) {
 
     var showCommandPalette by remember { mutableStateOf(false) }
     var showTerminalDrawer by remember { mutableStateOf(true) }
-    var splitViewEnabled by remember { mutableStateOf(true) }
+    var splitMode by remember { mutableStateOf(SplitLayoutMode.HORIZONTAL) }
 
     val context = LocalContext.current
 
@@ -417,15 +423,44 @@ fun BrowserScreen(viewModel: BrowserAgentViewModel) {
                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Manual Tools", tint = MaterialTheme.colorScheme.secondary)
             }
 
-            IconButton(
-                onClick = { splitViewEnabled = !splitViewEnabled },
-                modifier = Modifier.testTag("btn_toggle_split_view")
+            Row(
+                modifier = Modifier.padding(start = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (splitViewEnabled) Icons.Default.Close else Icons.Default.List,
-                    contentDescription = "Toggle Split View",
-                    tint = if (splitViewEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                IconButton(
+                    onClick = { splitMode = SplitLayoutMode.NONE },
+                    modifier = Modifier.size(32.dp).testTag("btn_mode_none")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Fullscreen,
+                        contentDescription = "Full Screen",
+                        tint = if (splitMode == SplitLayoutMode.NONE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { splitMode = SplitLayoutMode.VERTICAL },
+                    modifier = Modifier.size(32.dp).testTag("btn_mode_vertical")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.HorizontalSplit,
+                        contentDescription = "Vertical Split",
+                        tint = if (splitMode == SplitLayoutMode.VERTICAL) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { splitMode = SplitLayoutMode.HORIZONTAL },
+                    modifier = Modifier.size(32.dp).testTag("btn_mode_horizontal")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VerticalSplit,
+                        contentDescription = "Side-by-Side Split",
+                        tint = if (splitMode == SplitLayoutMode.HORIZONTAL) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
@@ -508,94 +543,93 @@ fun BrowserScreen(viewModel: BrowserAgentViewModel) {
             }
         }
 
-        if (splitViewEnabled) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isWideScreen = maxWidth > 600.dp
-                if (isWideScreen) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(0.55f).fillMaxHeight()) {
-                            AndroidBrowserWebView(
-                                url = currentUrl,
-                                controller = viewModel.browserController,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(0.45f)
-                                .fillMaxHeight()
-                                .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            TerminalOverlayLayout(
-                                engineState = engineState,
-                                activeRunId = activeRunId,
-                                viewModel = viewModel,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+        when (splitMode) {
+            SplitLayoutMode.NONE -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Real WebView Component
+                    AndroidBrowserWebView(
+                        url = currentUrl,
+                        controller = viewModel.browserController,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    // Overlapping AI Terminal Drawer
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showTerminalDrawer,
+                        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter)
+                    ) {
+                        TerminalOverlayLayout(
+                            engineState = engineState,
+                            activeRunId = activeRunId,
+                            viewModel = viewModel,
+                            modifier = Modifier.fillMaxWidth().height(260.dp),
+                            onClose = { showTerminalDrawer = false }
+                        )
                     }
-                } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(0.55f).fillMaxWidth()) {
-                            AndroidBrowserWebView(
-                                url = currentUrl,
-                                controller = viewModel.browserController,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        Box(
+
+                    if (!showTerminalDrawer) {
+                        FloatingActionButton(
+                            onClick = { showTerminalDrawer = true },
                             modifier = Modifier
-                                .weight(0.45f)
-                                .fillMaxWidth()
-                                .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp)
+                                .testTag("toggle_terminal"),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
                         ) {
-                            TerminalOverlayLayout(
-                                engineState = engineState,
-                                activeRunId = activeRunId,
-                                viewModel = viewModel,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            Icon(Icons.Default.Build, contentDescription = "Open Terminal")
                         }
                     }
                 }
             }
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // Real WebView Component
-                AndroidBrowserWebView(
-                    url = currentUrl,
-                    controller = viewModel.browserController,
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                // Overlapping AI Terminal Drawer
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = showTerminalDrawer,
-                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                ) {
-                    TerminalOverlayLayout(
-                        engineState = engineState,
-                        activeRunId = activeRunId,
-                        viewModel = viewModel,
-                        modifier = Modifier.fillMaxWidth().height(260.dp),
-                        onClose = { showTerminalDrawer = false }
-                    )
-                }
-
-                if (!showTerminalDrawer) {
-                    FloatingActionButton(
-                        onClick = { showTerminalDrawer = true },
+            SplitLayoutMode.VERTICAL -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(0.55f).fillMaxWidth()) {
+                        AndroidBrowserWebView(
+                            url = currentUrl,
+                            controller = viewModel.browserController,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp)
-                            .testTag("toggle_terminal"),
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            .weight(0.45f)
+                            .fillMaxWidth()
+                            .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        Icon(Icons.Default.Build, contentDescription = "Open Terminal")
+                        TerminalOverlayLayout(
+                            engineState = engineState,
+                            activeRunId = activeRunId,
+                            viewModel = viewModel,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+            SplitLayoutMode.HORIZONTAL -> {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(0.45f).fillMaxHeight()) {
+                        AndroidBrowserWebView(
+                            url = currentUrl,
+                            controller = viewModel.browserController,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(0.55f)
+                            .fillMaxHeight()
+                            .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        TerminalOverlayLayout(
+                            engineState = engineState,
+                            activeRunId = activeRunId,
+                            viewModel = viewModel,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
             }
@@ -820,31 +854,127 @@ fun TerminalOverlayLayout(
 
 @Composable
 fun TerminalStepItem(step: AgentStep) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(Color(0xFF1E293B).copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .border(width = 1.dp, color = Color(0xFF334155).copy(alpha = 0.5f), shape = RoundedCornerShape(8.dp))
+            .padding(8.dp)
+    ) {
+        // AI Header row
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .background(
+                        if (step.status == "Success") Color(0xFF10B981).copy(alpha = 0.2f)
+                        else Color(0xFFEF4444).copy(alpha = 0.2f),
+                        RoundedCornerShape(4.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (step.status == "Success") Icons.Default.CheckCircle else Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = if (step.status == "Success") Color(0xFF34D399) else Color(0xFFF87171),
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (step.status == "Success") "[AI] " else "[ERR] ",
-                color = if (step.status == "Success") Color(0xFF34D399) else Color(0xFFF87171),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "${step.action} -> ${step.thought}",
-                color = Color.LightGray,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp
-            )
-        }
-        if (step.payload.isNotBlank()) {
-            Text(
-                text = "     result: ${step.payload}",
-                color = Color(0xFF64748B),
+                text = "AI AGENT STEP",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.Bold,
+                color = if (step.status == "Success") Color(0xFF34D399) else Color(0xFFF87171)
             )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "ID: #${step.id}",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = Color(0xFF64748B)
+            )
+        }
+
+        // Thought text (conversational bubble block style)
+        if (step.thought.isNotBlank()) {
+            Text(
+                text = step.thought,
+                color = Color.White,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+
+        // Action conducted (Code looking block style)
+        if (step.action.isNotBlank()) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = Color(0xFF0F172A),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1E293B))
+            ) {
+                Row(
+                    modifier = Modifier.padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val actionIcon = when {
+                        step.action.contains("click", ignoreCase = true) -> Icons.Default.TouchApp
+                        step.action.contains("input", ignoreCase = true) -> Icons.Default.Keyboard
+                        step.action.contains("type", ignoreCase = true) -> Icons.Default.Keyboard
+                        step.action.contains("navigate", ignoreCase = true) -> Icons.Default.OpenInBrowser
+                        step.action.contains("url", ignoreCase = true) -> Icons.Default.OpenInBrowser
+                        step.action.contains("extract", ignoreCase = true) -> Icons.Default.Search
+                        step.action.contains("scroll", ignoreCase = true) -> Icons.Default.Navigation
+                        else -> Icons.Default.Build
+                    }
+                    Icon(
+                        imageVector = actionIcon,
+                        contentDescription = null,
+                        tint = Color(0xFF38BDF8),
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "exec: ${step.action}",
+                        color = Color(0xFF38BDF8),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Payload output
+        if (step.payload.isNotBlank()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    text = "result: ",
+                    color = Color(0xFF475569),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = step.payload,
+                    color = Color(0xFF94A3B8),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
